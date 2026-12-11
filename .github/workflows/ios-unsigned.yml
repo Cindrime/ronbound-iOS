@@ -19,6 +19,21 @@ jobs:
           ref: 57fa94b18d2c6865ac43256c778736a5e269e48e
           path: game
           persist-credentials: false
+      - name: Select Xcode with iOS 26 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          for app in /Applications/Xcode_26*.app; do
+            if [ -d "$app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs" ]; then
+              echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+              DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+              DEVELOPER_DIR="$app/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version
+              exit 0
+            fi
+          done
+          echo "No Xcode 26 installation on runner"
+          ls /Applications | grep Xcode
+          exit 1
       - name: Install Godot and iOS template
         shell: bash
         run: |
