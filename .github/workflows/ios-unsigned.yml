@@ -39,7 +39,7 @@ jobs:
           p=Path("game/project.godot")
           s=p.read_text()
           s=s.replace('[display]\n','[display]\n\nwindow/stretch/mode="canvas_items"\nwindow/handheld/orientation=0\n')
-          for section,setting in [('input_devices','pointing/emulate_mouse_from_touch=true'),('rendering','renderer/rendering_method.mobile="mobile"')]:
+          for section,setting in [('input_devices','pointing/emulate_mouse_from_touch=true'),('rendering','renderer/rendering_method.mobile="mobile"\ntextures/vram_compression/import_etc2_astc=true')]:
               if '['+section+']' in s:
                   s=s.replace('['+section+']','['+section+']\n'+setting)
               else:
@@ -66,6 +66,7 @@ jobs:
           application/version="1"
           application/export_project_only=true
           application/targeted_device_family=2
+          application/delete_old_export_files_unconditionally=true
           application/min_ios_version="16.0"
           architectures/arm64=true
           EOF
@@ -75,7 +76,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ios-export"
           Godot --headless --path game --editor --import
-          Godot --headless --path game --export-release iOS "$RUNNER_TEMP/ios-export/Ironbound.ipa"
+          Godot --verbose --headless --path game --export-release iOS "$RUNNER_TEMP/ios-export/Ironbound.ipa"
           find "$RUNNER_TEMP/ios-export" -maxdepth 3 -print
       - name: Compile device app without signing
         shell: bash
