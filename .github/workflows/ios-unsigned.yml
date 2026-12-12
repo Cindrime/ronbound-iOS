@@ -59,6 +59,82 @@ jobs:
                   s=s.replace('['+section+']','['+section+']\n'+setting)
               else:
                   s+='\n['+section+']\n'+setting+'\n'
+          # Keep the original desktop canvas dimensions: enlarge fonts rather than
+          # shrinking the viewport, which could clip fixed-position HUD panels.
+          import re, csv
+          root=Path("game")
+          for f in [root/"assets/ui/theme/ironbound.tres", *root.glob("source/**/*.tscn")]:
+              t=f.read_text()
+              t=re.sub(r'(?m)^((?:[^\n=]*font_sizes/[^\n=]+|default_font_size)\s*=\s*)(\d+)\s*
+          cat >> game/export_presets.cfg <<'EOF'
+
+          [preset.4]
+
+          name="iOS"
+          platform="iOS"
+          runnable=true
+          export_filter="all_resources"
+          include_filter="data/*, mods/*, build_info.json, LICENSE, ASSET_CREDITS.md, LOGO_LICENSES.md"
+          exclude_filter="docs/*, tests/*, media/*, site/*, build/*"
+          export_path=""
+
+          [preset.4.options]
+
+          application/app_store_team_id="0000000000"
+          application/bundle_identifier="com.cindrime.ironboundtest"
+          application/short_version="0.10.0"
+          application/version="2"
+          application/export_project_only=true
+          application/targeted_device_family=2
+          application/delete_old_export_files_unconditionally=true
+          application/min_ios_version="16.0"
+          architectures/arm64=true
+          EOF
+      - name: Import and export Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ios-export"
+          Godot --headless --path game --editor --import
+          Godot --verbose --headless --path game --export-release iOS "$RUNNER_TEMP/ios-export/Ironbound.ipa"
+          find "$RUNNER_TEMP/ios-export" -maxdepth 3 -print
+      - name: Compile device app without signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$(find "$RUNNER_TEMP/ios-export" -name '*.xcodeproj' -print -quit)"
+          test -n "$project"
+          scheme="$(basename "$project" .xcodeproj)"
+          xcodebuild -project "$project" -scheme "$scheme" -configuration Release -sdk iphoneos ARCHS=arm64 -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          app="$(find "$RUNNER_TEMP/derived/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          mkdir -p "$RUNNER_TEMP/package/Payload" dist
+          ditto "$app" "$RUNNER_TEMP/package/Payload/Ironbound.app"
+          cp game/LICENSE game/ASSET_CREDITS.md game/LOGO_LICENSES.md "$RUNNER_TEMP/package/Payload/Ironbound.app/"
+          (cd "$RUNNER_TEMP/package" && zip -qry "$GITHUB_WORKSPACE/dist/Ironbound-unsigned.ipa" Payload)
+          unzip -t dist/Ironbound-unsigned.ipa
+          shasum -a 256 dist/Ironbound-unsigned.ipa > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ironbound-iOS-unsigned
+          path: dist/
+          if-no-files-found: error
+,lambda m:m[1]+str(round(int(m[2])*1.25)),t)
+              f.write_text(t)
+          translations={
+          "PLAY":"Gioca","OPTIONS":"Impostazioni","CREDITS":"Crediti","QUIT":"Esci","BACK":"Indietro","START":"Inizia","REPLAYS":"Replay","REPLAYS_NONE":"Nessun replay: gioca una partita","REPLAY_PLAY":"Riproduci","REPLAY_PAUSE":"Pausa","MAP_EDITOR":"Editor mappe","MAP_EDITOR_DEFAULT_NAME":"La mia mappa desertica","MAP_EDITOR_NAME":"Nome","MAP_EDITOR_SIZE":"Dimensioni (m)","MAP_EDITOR_SEED":"Seed","MAP_EDITOR_RANDOM":"Nuova casuale","MAP_EDITOR_CLEAR":"Cancella","MAP_EDITOR_OPEN":"Apri","MAP_EDITOR_OPEN_PICK":"Scegli una mappa...","MAP_EDITOR_TOOLS":"Disegna","MAP_EDITOR_TOOL_LAKE":"Lago","MAP_EDITOR_TOOL_FOREST":"Alberi","MAP_EDITOR_TOOL_OUTCROP":"Rocce","MAP_EDITOR_TOOL_DEPOSIT":"Giacimento","MAP_EDITOR_TOOL_SPAWN":"Punto iniziale","MAP_EDITOR_TOOL_ERASE":"Deserto (cancella)","MAP_EDITOR_SAVE":"Salva mappa","START_PICK_TITLE":"Posiziona la città iniziale","START_PICK_RANDOM":"Posizione casuale","START_PICK_START":"Inizia partita","START_PICK_ZONE_N":"Zona {0}","START_PICK_YOUR_CITY":"La tua città","START_PICK_TIME_LEFT":"{0} s","IRONBOUND_TAGLINE":"La città cresce da sola. Tu conduci la guerra.","MADE_WITH_GODOT":"Realizzato con Godot Engine","VERSION_LABEL":"Versione {0}","CONTINUE":"Continua","LOAD_GAME":"Carica partita","SAVE_GAME":"Salva partita","SAVE_NAME":"Nome del salvataggio","SAVE":"Salva","LOAD":"Carica","DELETE":"Elimina","TUTORIAL_BUTTON":"Tutorial","INTRO_TITLE":"Che cos’è Ironbound?","INTRO_BODY":"Uno strategico in tempo reale basato sui rifornimenti. Posiziona una città: crescerà da sola, mentre tu la rifornisci e la difendi.","INTRO_TUTORIAL":"Gioca il tutorial","INTRO_SKIP":"Vai al menu","OPTIONS_TIPS":"Suggerimenti","OPTIONS_SHOW_TIPS":"Mostra suggerimenti durante le partite","OPTIONS_RESET_TIPS":"Mostra nuovamente tutti i suggerimenti","AI_DIFFICULTY":"Difficoltà IA","PLAYER_COLOR":"Colore","DIFFICULTY_VERY_EASY":"Molto facile","DIFFICULTY_EASY":"Facile","DIFFICULTY_NORMAL":"Normale","DIFFICULTY_HARD":"Difficile","DIFFICULTY_BRUTAL":"Brutale (con bonus)","COLOR_BLUE":"Blu","COLOR_RED":"Rosso","COLOR_GREEN":"Verde","COLOR_PURPLE":"Viola","COLOR_ORANGE":"Arancione","COLOR_YELLOW":"Giallo","COLOR_TEAL":"Turchese","COLOR_WHITE":"Bianco","COLOR_BLACK":"Nero","COLOR_PINK":"Rosa","COLOR_DARK_GREEN":"Verde scuro","COLOR_NAVY":"Blu navy","MATCH_RULES":"Regole partita","MATCH_RULES_PRESET_GUIDED":"Guidata","MATCH_RULES_PRESET_RAW":"Senza aiuti","MATCH_RULES_PRESET_CUSTOM":"Personalizzata","MATCH_RULE_TUTORIAL":"Tutorial e suggerimenti","MATCH_RULE_AI_ASSIST":"Consenti assistenza IA","MATCH_RULE_AUTO_BUILD":"Consenti costruzione automatica","MATCH_RULES_ON":"attivo","MATCH_RULES_OFF":"disattivo","FACTION":"Fazione","FACTION_RANDOM":"Fazione casuale"}
+          for name in ("main_menu","match_setup"):
+              f=root/"assets/translations"/(name+".csv")
+              with f.open(newline="",encoding="utf-8-sig") as h:
+                  rows=list(csv.reader(h))
+              rows[0].append("it")
+              for row in rows[1:]:
+                  if row:
+                      row.append(translations.get(row[0],row[1]))
+              with f.open("w",newline="",encoding="utf-8") as h:
+                  csv.writer(h).writerows(rows)
+          s=s.replace('locale/translations=PackedStringArray(', 'locale/translations=PackedStringArray("res://assets/translations/main_menu.it.translation", "res://assets/translations/match_setup.it.translation", ')
+          s=s.replace('[internationalization]','[internationalization]\nlocale/test="it"')
           p.write_text(s)
           PY
           cat >> game/export_presets.cfg <<'EOF'
